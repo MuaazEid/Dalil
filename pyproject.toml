@@ -12,7 +12,8 @@ license = { text = "MIT" }
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pypdf>=4", "reportlab>=4"]
+pdf = ["pypdf>=4"]
 
 [project.scripts]
 dalil = "dalil.cli:main"

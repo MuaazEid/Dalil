@@ -276,3 +276,24 @@ Backends: `ollama` (default), `groq`, `openrouter`, `local` (llama.cpp / vLLM / 
 at `http://localhost:8080/v1`, pass `--model`), and `openai` with `--api-base` and
 `--api-key-env`. Answers still pass through citation and number verification, whatever
 the model.
+
+## Use your own documents
+
+Index a folder of `.txt`, `.md`, `.docx` and `.pdf` files (PDF needs `pip install dalil[pdf]`;
+scanned PDFs without a text layer are skipped with a message):
+
+```bash
+dalil --embedder hashing ingest ./my_docs
+dalil --embedder hashing --backend groq ask "ما مدة فترة الإشعار؟" --show-sources
+```
+
+Or from Python:
+
+```python
+from dalil import Engine
+
+with Engine("my.db", embedder="hashing", backend="groq") as eng:
+    eng.add_folder("./my_docs")
+    result = eng.ask("What is the notice period?")
+    print(result.status.value, result.answer)
+```
