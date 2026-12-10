@@ -203,6 +203,34 @@ class _Retryable(GenerationError):
     pass
 
 
+class ExtractiveChat:
+    """Offline, key-free "model" for demos and smoke tests.
+
+    It never invents anything: it returns the best-matching sentence from the
+    provided sources, with its citation. Useful to try Dalil with no GPU, no
+    API key and no network.
+    """
+    name = "extractive:offline"
+
+    def chat(self, system: str, user: str) -> str:
+        body, _, question = user.rpartition("\n\nQuestion:")
+        q = set(content_tokens(question))
+        best, best_score = None, 0.0
+        for block in re.split(r"\n\n(?=\[S\d+\])", body.replace("Sources:\n\n", "", 1)):
+            m = re.match(r"\[S(\d+)\][^\n]*\n(.*)", block, flags=re.S)
+            if not m:
+                continue
+            for sent in split_sentences(m.group(2)):
+                toks = set(content_tokens(sent))
+                if not toks:
+                    continue
+                score = len(q & toks) / (len(q) or 1)
+                if score > best_score:
+                    best, best_score = (m.group(1), sent.strip()), score
+        if not best or best_score < 0.6:
+            return INSUFFICIENT
+        return f"{best[1]} [S{best[0]}]"
+
 def build_messages(question: str, sources, *, max_source_chars: int = 1800,
                    max_total_chars: int = 7000) -> tuple[str, str]:
     blocks: list[str] = []
