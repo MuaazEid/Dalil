@@ -1,4 +1,4 @@
-"""Command line interface for Citerum."""
+"""Command line interface for Dalil."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +17,7 @@ from .retrieve import HybridRetriever
 from .store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DB = ROOT / "data" / "citerum.db"
+DEFAULT_DB = ROOT / "data" / "dalil.db"
 DEFAULT_CORPUS = ROOT / "corpus"
 DEFAULT_EVAL = ROOT / "eval" / "questions.jsonl"
 
@@ -179,7 +179,7 @@ def cmd_stats(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="citerum", description=__doc__)
+    p = argparse.ArgumentParser(prog="dalil", description=__doc__)
     p.add_argument("--db", default=str(DEFAULT_DB))
     p.add_argument("--ollama-url", default="http://localhost:11434")
     p.add_argument("--embedder", choices=["ollama", "hashing"], default="ollama")

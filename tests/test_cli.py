@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from citerum.cli import main
+from dalil.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +21,7 @@ def make_corpus(tmp_path):
 
 
 def base(tmp_path):
-    return ["--db", str(tmp_path / "citerum.db"), "--embedder", "hashing"]
+    return ["--db", str(tmp_path / "dalil.db"), "--embedder", "hashing"]
 
 
 def test_ingest_search_stats_roundtrip(tmp_path, capsys):

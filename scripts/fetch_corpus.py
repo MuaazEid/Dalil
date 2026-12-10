@@ -41,7 +41,7 @@ PAGES = [
     {"id": "en-saudi-water", "lang": "en", "title": "Water supply and sanitation in Saudi Arabia"},
 ]
 
-USER_AGENT = "Citerum/1.0 (https://github.com/MuaazEid/citerum)"
+USER_AGENT = "Dalil/1.0 (https://github.com/MuaazEid/dalil)"
 
 
 def fetch(lang: str, title: str) -> dict:
@@ -100,7 +100,7 @@ def main() -> int:
         if recorded is not None and recorded != page["revision"]:
             state = "text unchanged" if old_text == page["text"] else "text changed"
             print(f"DRIFT {spec['id']}: revision {recorded} -> {page['revision']} ({state}); "
-                  "re-run `citerum validate` before trusting the gold labels")
+                  "re-run `dalil validate` before trusting the gold labels")
         known[spec["id"]] = {
             "id": spec["id"],
             "lang": spec["lang"],

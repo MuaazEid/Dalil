@@ -1,6 +1,6 @@
 import pytest
 
-from citerum.retrieve import HybridRetriever
+from dalil.retrieve import HybridRetriever
 
 
 def test_hybrid_retrieves_bilingual_content(retriever):
