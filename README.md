@@ -10,6 +10,22 @@ Python standard library + SQLite FTS5. Runs fully local with Ollama (`bge-m3` fo
 embeddings, `qwen2.5:7b` for generation), or with no GPU at all through any
 OpenAI-compatible API (see "Run without a GPU").
 
+## Try it in 60 seconds (no GPU, no API key)
+
+```bash
+git clone https://github.com/MuaazEid/dalil && cd dalil
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[pdf]"
+dalil --embedder hashing ingest --reset
+dalil --embedder hashing --backend extractive serve
+```
+
+Open http://127.0.0.1:8000 and ask a question. This demo copies the best-matching sentence
+from the sources, so it shows the interface and the verification, not model quality.
+Plug in a real model with `--backend groq`, `--backend openrouter` or Ollama (below).
+
+![Dalil web UI answering a question with its source](docs/ui-answered.png)
+
 ## The problem
 
 Arabic RAG demos usually fail in quiet ways:
@@ -27,7 +43,11 @@ indexing on one side, sentence-level claim verification on the other, and a
 
 ## Results (held-out test split)
 
-Corpus: 10 Wikipedia documents (6 Arabic, 4 English), 585 chunks; the revision
+> These numbers were measured on the first Wikipedia snapshot (585 chunks) and before
+> the stricter rule that withholds an answer when any sentence is unsupported. A re-run
+> on the committed snapshot (584 chunks) is pending.
+
+Corpus: 10 Wikipedia documents (6 Arabic, 4 English); the revision
 each was materialized at is recorded in the manifest.
 Generation: `qwen2.5:7b`, top-k 5. Full report:
 [`reports/e2e-test-final.md`](reports/e2e-test-final.md).
@@ -164,8 +184,7 @@ python -m pip install -e ".[dev]"
 ollama pull bge-m3
 ollama pull qwen2.5:7b
 
-python scripts/fetch_corpus.py   # materialize the recorded snapshot
-dalil ingest                     # build data/dalil.db (585 chunks, ~8s warm)
+dalil ingest                     # build data/dalil.db from the committed corpus snapshot
 dalil ask "كم عدد محطات مترو الرياض؟" -k 5 --show-sources
 dalil eval --split test -k 5 --generate \
     --json-out reports/e2e-test-final.json \
@@ -175,8 +194,7 @@ dalil eval --split test -k 5 --generate \
 Tests:
 
 ```bash
-python scripts/fetch_corpus.py # once; tests validate labels against the corpus
-pytest -m "not live"           # 105 tests, no Ollama needed
+pytest -m "not live"           # 121 tests, no Ollama needed
 DALIL_LIVE=1 pytest -m live    # 1 end-to-end test against the real models
 ```
 
@@ -227,11 +245,14 @@ grounding: 1.00 (1/1 sentences)
 | `dalil/generate.py` | prompt construction, citation parsing, claim verification |
 | `dalil/pipeline.py` | retrieve → generate → verify → repair/abstain |
 | `dalil/evaluate.py` | dataset validation, metrics, report rendering |
+| `dalil/engine.py` | `Engine` Python API, backend selection |
+| `dalil/loaders.py` | TXT, MD, DOCX, PDF readers for `dalil ingest <folder>` |
+| `dalil/web.py`, `dalil/ui.html` | web UI (`dalil serve`) |
 | `dalil/cli.py` | `dalil` command line |
 | `scripts/fetch_corpus.py` | Wikipedia corpus fetch with revision recording |
 | `eval/questions.jsonl` | 50 gold-labeled questions |
 | `reports/` | measured evaluation reports |
-| `tests/` | 106 tests (105 offline + 1 live) |
+| `tests/` | 122 tests (121 offline + 1 live) |
 
 ## Known limitations
 
@@ -253,8 +274,8 @@ grounding: 1.00 (1/1 sentences)
   Ingestion took 8.2 s warm and 188 s on a cold model load for 585 chunks.
 - **Live test is a contract test.** It asserts "verified or withheld", not that
   a 7B model is always right; accuracy is measured by `dalil eval`.
-- **No streaming UI.** This is a CLI and library. The web layer was deliberately
-  left out to keep the claim-verification path the only thing under test.
+- **The web UI does not stream.** It shows the full verified answer at once, because
+  an answer is only shown after verification passes.
 
 ## License
 
