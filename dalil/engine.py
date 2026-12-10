@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .embed import get_embedder
-from .generate import PRESETS, ChatClient, OllamaChat, OpenAICompatChat
+from .generate import PRESETS, ChatClient, ExtractiveChat, OllamaChat, OpenAICompatChat
 from .loaders import LoadError, detect_lang, find_files, load_file
 from .pipeline import AnswerResult, RagEngine
 from .retrieve import HybridRetriever
@@ -30,6 +30,8 @@ class FileResult:
 
 def make_chat(backend: str = "ollama", model: str = "", *, api_base: str = "",
               api_key_env: str = "", ollama_url: str = "http://localhost:11434") -> ChatClient:
+    if backend == "extractive":
+        return ExtractiveChat()
     if backend == "ollama":
         return OllamaChat(model=model or "qwen2.5:7b", base_url=ollama_url)
     base, key_env, default_model = PRESETS.get(backend, ("", "", ""))

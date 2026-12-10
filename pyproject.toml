@@ -33,6 +33,9 @@ Issues = "https://github.com/MuaazEid/dalil/issues"
 [project.scripts]
 dalil = "dalil.cli:main"
 
+[tool.setuptools.package-data]
+dalil = ["ui.html"]
+
 [tool.setuptools.packages.find]
 include = ["dalil*"]
 

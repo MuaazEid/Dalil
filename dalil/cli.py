@@ -201,6 +201,33 @@ def cmd_eval(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    from .engine import Engine
+    from .web import serve
+
+    def factory() -> Engine:
+        return Engine(args.db, embedder=args.embedder, embed_model=args.embed_model,
+                      backend=args.backend, model="" if args.model == "qwen2.5:7b" and args.backend != "ollama" else args.model,
+                      api_base=args.api_base, api_key_env=args.api_key_env,
+                      ollama_url=args.ollama_url, support_threshold=args.support_threshold)
+
+    with factory() as eng:  # fail early on a missing key or empty index
+        _ = eng.chat
+        if not eng.stats()["chunks"]:
+            raise ValueError("the index is empty: run `dalil ingest` first")
+    examples = args.example or [
+        "How many lines does the Riyadh Metro have?",
+        "متى تأسست جامعة الجزيرة؟",
+        "What is the capital of France?"]
+    httpd = serve(factory, args.host, args.port, examples)
+    print(f"Dalil UI on http://{args.host}:{args.port}  (Ctrl+C to stop)")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 def cmd_stats(args) -> int:
     with _open_store(args) as store:
         print(json.dumps(store.stats(), ensure_ascii=False, indent=2))
@@ -214,7 +241,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--embedder", choices=["ollama", "hashing"], default="ollama")
     p.add_argument("--embed-model", default="bge-m3")
     p.add_argument("--model", default="qwen2.5:7b")
-    p.add_argument("--backend", choices=["ollama", "groq", "openrouter", "local", "openai"],
+    p.add_argument("--backend", choices=["ollama", "groq", "openrouter", "local", "openai", "extractive"],
                    default="ollama",
                    help="LLM backend; groq/openrouter need an API key in the environment, "
                         "local = llama.cpp/vLLM/LM Studio on localhost:8080")
@@ -268,6 +295,13 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--json-out", default="")
     ev.add_argument("--md-out", default="")
     ev.set_defaults(func=cmd_eval)
+
+    sv = sub.add_parser("serve", help="start the web UI")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--support-threshold", type=float, default=0.6)
+    sv.add_argument("--example", action="append", help="example question chip (repeatable)")
+    sv.set_defaults(func=cmd_serve)
 
     st = sub.add_parser("stats", help="show index statistics")
     st.set_defaults(func=cmd_stats)

@@ -309,3 +309,25 @@ docker run --rm -v dalil-data:/data -e GROQ_API_KEY dalil --backend groq ask "Ho
 The image uses the built-in hashing embedder, so it needs no GPU and no Ollama. The
 evaluation numbers above come from Ollama runs (`bge-m3` + `qwen2.5:7b`) on a local machine.
 Install from source with `pip install -e ".[pdf]"` (the bundled corpus and gold set are read from the repo folder).
+
+## Web UI
+
+```bash
+dalil --embedder hashing ingest --reset
+dalil --embedder hashing --backend extractive serve   # offline demo, no model needed
+# or with a real model: dalil --backend groq serve  /  dalil serve  (Ollama)
+```
+
+Open http://127.0.0.1:8000. You get the answer with clickable `[S1]` chips that open the exact
+source passage with the matching words highlighted, a status badge (ANSWERED, ABSTAINED,
+REJECTED) and a per-sentence verification list. Arabic is rendered right-to-left automatically.
+Links like `/?q=your+question` run the question on load.
+
+When a model writes a wrong number, Dalil withholds the answer and shows why:
+
+![A wrong number is rejected](docs/ui-rejected.png)
+
+![Arabic question, answered from the source](docs/ui-arabic.png)
+
+The `extractive` backend only copies the best-matching sentence from the sources. It exists so
+the demo runs offline; use a real model for natural answers.
