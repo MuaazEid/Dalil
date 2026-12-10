@@ -297,3 +297,15 @@ with Engine("my.db", embedder="hashing", backend="groq") as eng:
     result = eng.ask("What is the notice period?")
     print(result.status.value, result.answer)
 ```
+
+## Install and run with Docker
+
+```bash
+docker build -t dalil .
+docker run --rm -v dalil-data:/data dalil ingest --reset
+docker run --rm -v dalil-data:/data -e GROQ_API_KEY dalil --backend groq ask "How many lines does the Riyadh Metro have?"
+```
+
+The image uses the built-in hashing embedder, so it needs no GPU and no Ollama. The
+evaluation numbers above come from Ollama runs (`bge-m3` + `qwen2.5:7b`) on a local machine.
+Install from source with `pip install -e ".[pdf]"` (the bundled corpus and gold set are read from the repo folder).
