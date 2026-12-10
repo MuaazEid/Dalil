@@ -121,6 +121,116 @@ class OllamaChat:
         return content
 
 
+PRESETS = {
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "llama-3.3-70b-versatile"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
+                   "meta-llama/llama-3.3-70b-instruct:free"),
+    "local": ("http://localhost:8080/v1", "", ""),  # llama.cpp server, vLLM, LM Studio
+}
+
+
+class OpenAICompatChat:
+    """Any server that speaks the OpenAI /chat/completions protocol.
+
+    Works with Groq, OpenRouter, OpenAI, llama.cpp (`llama-server`), vLLM and
+    LM Studio, so Dalil runs with no GPU on the user's machine.
+    """
+
+    def __init__(self, model: str, base_url: str, api_key: str = "",
+                 timeout: float = 120.0, temperature: float = 0.0,
+                 max_tokens: int = 512, retries: int = 2):
+        self.model = model
+        self.name = f"openai-compat:{model}"
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        self.timeout = timeout
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.retries = retries
+
+    def chat(self, system: str, user: str) -> str:
+        payload = {
+            "model": self.model,
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+            "stream": False,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        }
+        last: Exception | None = None
+        for attempt in range(self.retries + 1):
+            try:
+                return self._post(payload)
+            except _Retryable as exc:
+                last = exc
+                time.sleep(1.5 * (attempt + 1))
+            except GenerationError:
+                raise
+        raise GenerationError(str(last))
+
+    def _post(self, payload: dict) -> str:
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.load(resp)
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:300]
+            msg = f"chat failed ({exc.code}) at {self.base_url}: {detail}"
+            if exc.code in (408, 429) or exc.code >= 500:
+                raise _Retryable(msg) from exc
+            raise GenerationError(msg) from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise _Retryable(f"unreachable at {self.base_url}: {exc}") from exc
+        try:
+            content = (data["choices"][0]["message"].get("content") or "").strip()
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
+            raise GenerationError(f"unexpected response shape from {self.base_url}") from exc
+        content = re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()
+        if not content:
+            raise GenerationError(f"empty completion from {self.model}")
+        return content
+
+
+class _Retryable(GenerationError):
+    pass
+
+
+class ExtractiveChat:
+    """Offline, key-free "model" for demos and smoke tests.
+
+    It never invents anything: it returns the best-matching sentence from the
+    provided sources, with its citation. Useful to try Dalil with no GPU, no
+    API key and no network.
+    """
+    name = "extractive:offline"
+
+    def chat(self, system: str, user: str) -> str:
+        body, _, question = user.rpartition("\n\nQuestion:")
+        q = set(content_tokens(question))
+        best, best_score = None, 0.0
+        for block in re.split(r"\n\n(?=\[S\d+\])", body.replace("Sources:\n\n", "", 1)):
+            m = re.match(r"\[S(\d+)\][^\n]*\n(.*)", block, flags=re.S)
+            if not m:
+                continue
+            for sent in split_sentences(m.group(2)):
+                toks = set(content_tokens(sent))
+                if not toks:
+                    continue
+                score = len(q & toks) / (len(q) or 1)
+                if score > best_score:
+                    best, best_score = (m.group(1), sent.strip()), score
+        if not best or best_score < 0.6:
+            return INSUFFICIENT
+        return f"{best[1]} [S{best[0]}]"
+
 def build_messages(question: str, sources, *, max_source_chars: int = 1800,
                    max_total_chars: int = 7000) -> tuple[str, str]:
     blocks: list[str] = []

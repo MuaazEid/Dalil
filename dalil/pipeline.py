@@ -159,4 +159,11 @@ def _failure_reason(grounding: GroundingReport) -> str | None:
         return "answer cited source IDs that do not exist"
     if grounding.scorable and grounding.grounded == 0:
         return "no sentence was supported by its cited source"
+    # One unsupported sentence is enough to withhold: a correct sentence next to
+    # a wrong number must not lend the wrong one its credibility.
+    bad = [c for c in grounding.scorable if not c.supported]
+    if bad:
+        wrong_number = any(not c.numbers_ok for c in bad)
+        return ("a number in the answer does not match its cited source" if wrong_number
+                else "a sentence was not supported by its cited source")
     return None

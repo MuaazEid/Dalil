@@ -1,8 +1,9 @@
-"""Command line interface for Citerum."""
+"""Command line interface for Dalil."""
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -11,13 +12,16 @@ from .corpus import ingest_corpus
 from .embed import get_embedder
 from .evaluate import (evaluate_answers, evaluate_retrieval, load_questions,
                        report_markdown, validate_dataset)
-from .generate import ChatClient, OllamaChat
+from .engine import make_chat
+from .generate import ChatClient
+from .loaders import LoadError, detect_lang, find_files, load_file
 from .pipeline import RagEngine, Status
 from .retrieve import HybridRetriever
 from .store import Store
+from .text import chunk_text
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DB = ROOT / "data" / "citerum.db"
+DEFAULT_DB = ROOT / "data" / "dalil.db"
 DEFAULT_CORPUS = ROOT / "corpus"
 DEFAULT_EVAL = ROOT / "eval" / "questions.jsonl"
 
@@ -37,7 +41,28 @@ def _retriever(store: Store, args) -> HybridRetriever:
 
 
 def _chat(args) -> ChatClient:
-    return OllamaChat(model=args.model, base_url=args.ollama_url)
+    return make_chat(args.backend, "" if args.model == "qwen2.5:7b" and args.backend != "ollama"
+                     else args.model, api_base=args.api_base,
+                     api_key_env=args.api_key_env, ollama_url=args.ollama_url)
+
+
+def _ingest_folder(store, embedder, folder: Path, args) -> list:
+    stats = []
+    for path in find_files(folder):
+        rel = path.relative_to(folder)
+        try:
+            text = load_file(path)
+        except LoadError as exc:
+            print(f"skip  {exc}", file=sys.stderr)
+            continue
+        doc_id = re.sub(r"[^\w.\-]+", "-", rel.as_posix()).strip("-").lower()
+        stats.append(store.ingest(
+            doc_id=doc_id, title=path.stem, lang=detect_lang(text), text=text,
+            chunks=chunk_text(text, max_chars=args.max_chars), embedder=embedder,
+            source_url=str(rel), force=args.force))
+    if not stats:
+        raise ValueError(f"no readable .txt/.md/.docx/.pdf files in {folder}")
+    return stats
 
 
 def cmd_ingest(args) -> int:
@@ -45,8 +70,12 @@ def cmd_ingest(args) -> int:
         embedder = get_embedder(args.embedder, model=args.embed_model,
                                 base_url=args.ollama_url)
         t0 = time.perf_counter()
-        stats = ingest_corpus(store, embedder, args.corpus, force=args.force,
-                              max_chars=args.max_chars)
+        target = Path(args.path) if args.path else Path(args.corpus)
+        if (target / "manifest.json").exists():
+            stats = ingest_corpus(store, embedder, target, force=args.force,
+                                  max_chars=args.max_chars)
+        else:
+            stats = _ingest_folder(store, embedder, target, args)
         elapsed = time.perf_counter() - t0
         for s in stats:
             state = "skipped (unchanged)" if s.skipped else f"{s.chunks} chunks"
@@ -172,6 +201,33 @@ def cmd_eval(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    from .engine import Engine
+    from .web import serve
+
+    def factory() -> Engine:
+        return Engine(args.db, embedder=args.embedder, embed_model=args.embed_model,
+                      backend=args.backend, model="" if args.model == "qwen2.5:7b" and args.backend != "ollama" else args.model,
+                      api_base=args.api_base, api_key_env=args.api_key_env,
+                      ollama_url=args.ollama_url, support_threshold=args.support_threshold)
+
+    with factory() as eng:  # fail early on a missing key or empty index
+        _ = eng.chat
+        if not eng.stats()["chunks"]:
+            raise ValueError("the index is empty: run `dalil ingest` first")
+    examples = args.example or [
+        "How many lines does the Riyadh Metro have?",
+        "متى تأسست جامعة الجزيرة؟",
+        "What is the capital of France?"]
+    httpd = serve(factory, args.host, args.port, examples)
+    print(f"Dalil UI on http://{args.host}:{args.port}  (Ctrl+C to stop)")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 def cmd_stats(args) -> int:
     with _open_store(args) as store:
         print(json.dumps(store.stats(), ensure_ascii=False, indent=2))
@@ -179,16 +235,24 @@ def cmd_stats(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="citerum", description=__doc__)
+    p = argparse.ArgumentParser(prog="dalil", description=__doc__)
     p.add_argument("--db", default=str(DEFAULT_DB))
     p.add_argument("--ollama-url", default="http://localhost:11434")
     p.add_argument("--embedder", choices=["ollama", "hashing"], default="ollama")
     p.add_argument("--embed-model", default="bge-m3")
     p.add_argument("--model", default="qwen2.5:7b")
+    p.add_argument("--backend", choices=["ollama", "groq", "openrouter", "local", "openai", "extractive"],
+                   default="ollama",
+                   help="LLM backend; groq/openrouter need an API key in the environment, "
+                        "local = llama.cpp/vLLM/LM Studio on localhost:8080")
+    p.add_argument("--api-base", default="", help="OpenAI-compatible base URL (…/v1)")
+    p.add_argument("--api-key-env", default="", help="name of the env var holding the API key")
     p.add_argument("--candidates", type=int, default=30)
     sub = p.add_subparsers(dest="command", required=True)
 
-    ing = sub.add_parser("ingest", help="index the corpus snapshot")
+    ing = sub.add_parser("ingest", help="index a folder of your files (.txt .md .docx .pdf), "
+                                        "or the bundled corpus snapshot")
+    ing.add_argument("path", nargs="?", default="", help="folder to index (default: bundled corpus)")
     ing.add_argument("--corpus", default=str(DEFAULT_CORPUS))
     ing.add_argument("--force", action="store_true", help="re-embed unchanged documents")
     ing.add_argument("--reset", action="store_true", help="delete the local database first")
@@ -231,6 +295,13 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--json-out", default="")
     ev.add_argument("--md-out", default="")
     ev.set_defaults(func=cmd_eval)
+
+    sv = sub.add_parser("serve", help="start the web UI")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--support-threshold", type=float, default=0.6)
+    sv.add_argument("--example", action="append", help="example question chip (repeatable)")
+    sv.set_defaults(func=cmd_serve)
 
     st = sub.add_parser("stats", help="show index statistics")
     st.set_defaults(func=cmd_stats)

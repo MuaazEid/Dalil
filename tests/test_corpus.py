@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from citerum.corpus import load_manifest
-from citerum.evaluate import load_questions, validate_dataset
-from citerum.text import chunk_text
+from dalil.corpus import load_manifest
+from dalil.evaluate import load_questions, validate_dataset
+from dalil.text import chunk_text
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "corpus"

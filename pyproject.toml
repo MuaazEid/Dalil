@@ -3,22 +3,41 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "citerum"
+name = "dalil"
 version = "1.0.0"
 description = "Evidence-grounded bilingual (Arabic/English) RAG with citation verification and an offline evaluation harness"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "Muaaz Eidalla" }]
+keywords = ["rag", "arabic", "retrieval", "citations", "evaluation", "nlp"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: MIT License",
+  "Natural Language :: Arabic",
+  "Natural Language :: English",
+  "Topic :: Text Processing :: Indexing",
+]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pypdf>=4", "reportlab>=4"]
+pdf = ["pypdf>=4"]
+
+[project.urls]
+Homepage = "https://github.com/MuaazEid/dalil"
+Issues = "https://github.com/MuaazEid/dalil/issues"
 
 [project.scripts]
-citerum = "citerum.cli:main"
+dalil = "dalil.cli:main"
+
+[tool.setuptools.package-data]
+dalil = ["ui.html"]
 
 [tool.setuptools.packages.find]
-include = ["citerum*"]
+include = ["dalil*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

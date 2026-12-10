@@ -1,9 +1,9 @@
 import pytest
 
-from citerum.generate import INSUFFICIENT
-from citerum.pipeline import RagEngine, Status
-from citerum.retrieve import Retrieved
-from citerum.store import StoredChunk
+from dalil.generate import INSUFFICIENT
+from dalil.pipeline import RagEngine, Status
+from dalil.retrieve import Retrieved
+from dalil.store import StoredChunk
 from tests.conftest import FakeChat
 
 TEXT = (

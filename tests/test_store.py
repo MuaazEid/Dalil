@@ -1,8 +1,8 @@
 import pytest
 
-from citerum.embed import HashingEmbedder
-from citerum.store import EmbeddingModelMismatch, Store, StoreError
-from citerum.text import chunk_text
+from dalil.embed import HashingEmbedder
+from dalil.store import EmbeddingModelMismatch, Store, StoreError
+from dalil.text import chunk_text
 
 
 def _ingest(store, embedder, doc_id="ar-x", text="جامعة الجزيرة تقع في ود مدني.",
