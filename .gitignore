@@ -6,4 +6,3 @@ __pycache__/
 data/*.db
 data/*.db-wal
 data/*.db-shm
-corpus/*.txt
