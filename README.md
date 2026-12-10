@@ -6,8 +6,9 @@ exact chunk behind every claim, verifies those claims before showing them, and
 ships with a gold-labeled evaluation harness so quality is measured rather than
 asserted.
 
-No cloud APIs. Python standard library + SQLite FTS5, two Ollama models
-(`bge-m3` for embeddings, `qwen2.5:7b` for generation), and a laptop GPU.
+Python standard library + SQLite FTS5. Runs fully local with Ollama (`bge-m3` for
+embeddings, `qwen2.5:7b` for generation), or with no GPU at all through any
+OpenAI-compatible API (see "Run without a GPU").
 
 ## The problem
 
@@ -258,3 +259,20 @@ grounding: 1.00 (1/1 sentences)
 ## License
 
 Code: MIT. Corpus files: CC BY-SA 4.0, attribution in `corpus/manifest.json`.
+
+
+## Run without a GPU
+
+Dalil talks to any OpenAI-compatible chat endpoint. Retrieval uses the built-in
+hashing embedder, so nothing needs to run locally.
+
+```bash
+export GROQ_API_KEY=...            # or OPENROUTER_API_KEY
+dalil --embedder hashing ingest --reset
+dalil --embedder hashing --backend groq ask "How many lines does the Riyadh Metro have?" --show-sources
+```
+
+Backends: `ollama` (default), `groq`, `openrouter`, `local` (llama.cpp / vLLM / LM Studio
+at `http://localhost:8080/v1`, pass `--model`), and `openai` with `--api-base` and
+`--api-key-env`. Answers still pass through citation and number verification, whatever
+the model.
