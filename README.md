@@ -1,6 +1,6 @@
-# Citerum — evidence-grounded Arabic/English RAG
+# Dalil — evidence-grounded Arabic/English RAG
 
-Citerum (a coinage from *citation*) is a local retrieval-augmented generation system for
+Dalil (دليل, Arabic for "guide" and "evidence") is a local retrieval-augmented generation system for
 Arabic and English documents. It answers only from a pinned corpus, cites the
 exact chunk behind every claim, verifies those claims before showing them, and
 ships with a gold-labeled evaluation harness so quality is measured rather than
@@ -20,7 +20,7 @@ Arabic RAG demos usually fail in quiet ways:
   lines" into "seven lines" while citing the correct chunk.
 - There is no evaluation, so "it works" means three cherry-picked examples.
 
-Citerum treats both retrieval and generation as measurable components: Arabic-aware
+Dalil treats both retrieval and generation as measurable components: Arabic-aware
 indexing on one side, sentence-level claim verification on the other, and a
 50-question labeled test set over the whole pipeline.
 
@@ -125,7 +125,7 @@ The manifest records the revision each document was materialized at, so the
 committed reports stay pinned to a known snapshot. The TextExtracts API serves
 current plaintext even for an explicit revision id, so the script cannot
 re-download old text; instead it prints a `DRIFT` line when a recorded revision
-has moved, which is the signal to re-run `citerum validate` before trusting the
+has moved, which is the signal to re-run `dalil validate` before trusting the
 gold labels.
 
 [`eval/questions.jsonl`](eval/questions.jsonl) contains 50 hand-written
@@ -135,7 +135,7 @@ verbatim evidence quotes. The dataset is validated against the corpus before
 any evaluation runs:
 
 ```bash
-citerum validate
+dalil validate
 # dataset OK: 50 questions (dev 25, test 25), 10 unanswerable
 ```
 
@@ -164,9 +164,9 @@ ollama pull bge-m3
 ollama pull qwen2.5:7b
 
 python scripts/fetch_corpus.py   # materialize the recorded snapshot
-citerum ingest                     # build data/citerum.db (585 chunks, ~8s warm)
-citerum ask "كم عدد محطات مترو الرياض؟" -k 5 --show-sources
-citerum eval --split test -k 5 --generate \
+dalil ingest                     # build data/dalil.db (585 chunks, ~8s warm)
+dalil ask "كم عدد محطات مترو الرياض؟" -k 5 --show-sources
+dalil eval --split test -k 5 --generate \
     --json-out reports/e2e-test-final.json \
     --md-out  reports/e2e-test-final.md
 ```
@@ -176,19 +176,19 @@ Tests:
 ```bash
 python scripts/fetch_corpus.py # once; tests validate labels against the corpus
 pytest -m "not live"           # 105 tests, no Ollama needed
-CITERUM_LIVE=1 pytest -m live    # 1 end-to-end test against the real models
+DALIL_LIVE=1 pytest -m live    # 1 end-to-end test against the real models
 ```
 
 ## Usage
 
 ```bash
-citerum ingest [--force] [--reset] [--max-chars 900]
-citerum search "Riyadh Metro opening" -k 5 [--lang en] [--mode hybrid|lexical] [--json]
-citerum ask "متى افتتح مترو الرياض؟" -k 5 [--show-sources] [--json]
-citerum validate
-citerum eval --split test|dev|all -k 5 [--modes hybrid,lexical] [--generate] \
+dalil ingest [--force] [--reset] [--max-chars 900]
+dalil search "Riyadh Metro opening" -k 5 [--lang en] [--mode hybrid|lexical] [--json]
+dalil ask "متى افتتح مترو الرياض؟" -k 5 [--show-sources] [--json]
+dalil validate
+dalil eval --split test|dev|all -k 5 [--modes hybrid,lexical] [--generate] \
     [--support-threshold 0.6] [--json-out FILE] [--md-out FILE]
-citerum stats
+dalil stats
 ```
 
 Exit codes: `0` success, `3` no hits / abstained, `1` invalid dataset.
@@ -196,7 +196,7 @@ Exit codes: `0` success, `3` no hits / abstained, `1` invalid dataset.
 Example — the verifier refusing a wrong number instead of presenting it:
 
 ```
-$ citerum ask "كم عدد محطات مترو الرياض؟" -k 5
+$ dalil ask "كم عدد محطات مترو الرياض؟" -k 5
 [UNGROUNDED] يضم مترو الرياض 85 محطة، منها 8 محطات رئيسة تربط الخطوط السبعة بعضها [S1].
 grounding: 0.00 (0/1 sentences)
 exit code 3
@@ -210,7 +210,7 @@ an answer is either verified as grounded or withheld.
 A grounded run:
 
 ```
-$ citerum ask "ما إجمالي طول شبكة مترو الرياض؟" -k 5
+$ dalil ask "ما إجمالي طول شبكة مترو الرياض؟" -k 5
 [ANSWERED] إجمالي طول شبكة مترو الرياض يبلغ 176 كيلومتراً [S1, S2, S3, S4].
 grounding: 1.00 (1/1 sentences)
 ```
@@ -219,14 +219,14 @@ grounding: 1.00 (1/1 sentences)
 
 | Path | Role |
 |---|---|
-| `citerum/text.py` | Arabic/English normalization, tokenization, chunking |
-| `citerum/store.py` | SQLite schema, FTS5 index, vectors, ingest/search |
-| `citerum/embed.py` | Ollama and deterministic hashing embedders |
-| `citerum/retrieve.py` | BM25 + dense + RRF hybrid retrieval |
-| `citerum/generate.py` | prompt construction, citation parsing, claim verification |
-| `citerum/pipeline.py` | retrieve → generate → verify → repair/abstain |
-| `citerum/evaluate.py` | dataset validation, metrics, report rendering |
-| `citerum/cli.py` | `citerum` command line |
+| `dalil/text.py` | Arabic/English normalization, tokenization, chunking |
+| `dalil/store.py` | SQLite schema, FTS5 index, vectors, ingest/search |
+| `dalil/embed.py` | Ollama and deterministic hashing embedders |
+| `dalil/retrieve.py` | BM25 + dense + RRF hybrid retrieval |
+| `dalil/generate.py` | prompt construction, citation parsing, claim verification |
+| `dalil/pipeline.py` | retrieve → generate → verify → repair/abstain |
+| `dalil/evaluate.py` | dataset validation, metrics, report rendering |
+| `dalil/cli.py` | `dalil` command line |
 | `scripts/fetch_corpus.py` | Wikipedia corpus fetch with revision recording |
 | `eval/questions.jsonl` | 50 gold-labeled questions |
 | `reports/` | measured evaluation reports |
@@ -251,7 +251,7 @@ grounding: 1.00 (1/1 sentences)
 - **Latency is local-model latency**: p50 ~8 s per question on a 6 GB RTX 4050.
   Ingestion took 8.2 s warm and 188 s on a cold model load for 585 chunks.
 - **Live test is a contract test.** It asserts "verified or withheld", not that
-  a 7B model is always right; accuracy is measured by `citerum eval`.
+  a 7B model is always right; accuracy is measured by `dalil eval`.
 - **No streaming UI.** This is a CLI and library. The web layer was deliberately
   left out to keep the claim-verification path the only thing under test.
 

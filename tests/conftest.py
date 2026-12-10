@@ -1,9 +1,9 @@
 import pytest
 
-from citerum.embed import HashingEmbedder
-from citerum.retrieve import HybridRetriever
-from citerum.store import Store
-from citerum.text import chunk_text
+from dalil.embed import HashingEmbedder
+from dalil.retrieve import HybridRetriever
+from dalil.store import Store
+from dalil.text import chunk_text
 
 DOCS = {
     "ar-gezira": ("ar", "جامعة الجزيرة", (

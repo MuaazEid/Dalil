@@ -1,4 +1,4 @@
-# Citerum evaluation report
+# Dalil evaluation report
 
 - dataset: <repo> (50 questions; dev 25, test 25)
 - corpus snapshot: 10 documents, 585 chunks

@@ -1,6 +1,6 @@
 import pytest
 
-from citerum.text import (Chunk, chunk_text, content_tokens, normalize,
+from dalil.text import (Chunk, chunk_text, content_tokens, normalize,
                         split_sentences, tokens)
 
 

@@ -319,7 +319,7 @@ def evaluate_answers(engine: RagEngine, questions: list[Question], *,
 
 def report_markdown(*, retrieval: list[RetrievalReport], answers: AnswerReport | None,
                     dataset: dict) -> str:
-    lines = ["# Citerum evaluation report", "",
+    lines = ["# Dalil evaluation report", "",
              f"- dataset: {dataset['path']} ({dataset['n_questions']} questions; "
              f"dev {dataset['n_dev']}, test {dataset['n_test']})",
              f"- corpus snapshot: {dataset['corpus_documents']} documents, "

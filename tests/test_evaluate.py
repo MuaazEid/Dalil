@@ -3,14 +3,14 @@ import math
 
 import pytest
 
-from citerum.evaluate import (Evidence, Question, answer_contains,
+from dalil.evaluate import (Evidence, Question, answer_contains,
                             evaluate_answers, evaluate_retrieval, evidence_ranks,
                             first_relevant_rank, load_questions, matches,
                             ndcg_at_k, report_markdown, validate_dataset)
-from citerum.generate import INSUFFICIENT
-from citerum.pipeline import RagEngine
-from citerum.retrieve import Retrieved
-from citerum.store import StoredChunk
+from dalil.generate import INSUFFICIENT
+from dalil.pipeline import RagEngine
+from dalil.retrieve import Retrieved
+from dalil.store import StoredChunk
 from tests.conftest import FakeChat
 
 TEXT = (

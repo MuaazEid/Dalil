@@ -2,9 +2,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from citerum.generate import (INSUFFICIENT, build_messages, is_refusal,
+from dalil.generate import (INSUFFICIENT, build_messages, is_refusal,
                             verify_answer)
-from citerum.store import StoredChunk
+from dalil.store import StoredChunk
 
 CHUNK = (
     "يتكون المترو من ستة خطوط رئيسة تربط مختلف أحياء المدينة على امتداد "

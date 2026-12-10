@@ -4,7 +4,7 @@ import urllib.error
 
 import pytest
 
-from citerum.embed import (EmbeddingError, HashingEmbedder, OllamaEmbedder,
+from dalil.embed import (EmbeddingError, HashingEmbedder, OllamaEmbedder,
                          cosine, get_embedder, pack, unpack)
 
 
@@ -68,7 +68,7 @@ def test_ollama_embedder_request_and_normalization(monkeypatch):
         seen["body"] = json.loads(req.data)
         return _FakeResponse({"embeddings": [[3.0, 4.0], [1.0, 0.0]]})
 
-    monkeypatch.setattr("citerum.embed.urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("dalil.embed.urllib.request.urlopen", fake_urlopen)
     emb = OllamaEmbedder(model="bge-m3", batch_size=8)
     vectors = emb.embed(["a", "b"])
     assert seen["url"].endswith("/api/embed")
@@ -82,13 +82,13 @@ def test_ollama_embedder_http_error_is_actionable(monkeypatch):
         raise urllib.error.HTTPError(
             req.full_url, 404, "not found", {}, io.BytesIO(b'{"error":"model not found"}'))
 
-    monkeypatch.setattr("citerum.embed.urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("dalil.embed.urllib.request.urlopen", fake_urlopen)
     with pytest.raises(EmbeddingError, match="ollama pull"):
         OllamaEmbedder().embed(["x"])
 
 
 def test_ollama_embedder_rejects_bad_shape(monkeypatch):
-    monkeypatch.setattr("citerum.embed.urllib.request.urlopen",
+    monkeypatch.setattr("dalil.embed.urllib.request.urlopen",
                         lambda req, timeout: _FakeResponse({"embeddings": []}))
     with pytest.raises(EmbeddingError, match="unexpected embed response"):
         OllamaEmbedder().embed(["x"])
