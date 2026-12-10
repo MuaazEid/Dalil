@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -12,10 +12,13 @@ from .corpus import ingest_corpus
 from .embed import get_embedder
 from .evaluate import (evaluate_answers, evaluate_retrieval, load_questions,
                        report_markdown, validate_dataset)
-from .generate import PRESETS, ChatClient, OllamaChat, OpenAICompatChat
+from .engine import make_chat
+from .generate import ChatClient
+from .loaders import LoadError, detect_lang, find_files, load_file
 from .pipeline import RagEngine, Status
 from .retrieve import HybridRetriever
 from .store import Store
+from .text import chunk_text
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB = ROOT / "data" / "dalil.db"
@@ -38,21 +41,28 @@ def _retriever(store: Store, args) -> HybridRetriever:
 
 
 def _chat(args) -> ChatClient:
-    backend = args.backend
-    if backend == "ollama":
-        return OllamaChat(model=args.model, base_url=args.ollama_url)
-    base, key_env, default_model = PRESETS.get(backend, ("", "", ""))
-    base = args.api_base or base
-    if not base:
-        raise ValueError("--api-base is required for --backend openai")
-    key = os.environ.get(args.api_key_env or key_env, "") if (args.api_key_env or key_env) else ""
-    if key_env and not key:
-        raise ValueError(f"set the {args.api_key_env or key_env} environment variable "
-                         f"to use --backend {backend}")
-    model = args.model if args.model != "qwen2.5:7b" else default_model
-    if not model:
-        raise ValueError("--model is required for this backend")
-    return OpenAICompatChat(model=model, base_url=base, api_key=key)
+    return make_chat(args.backend, "" if args.model == "qwen2.5:7b" and args.backend != "ollama"
+                     else args.model, api_base=args.api_base,
+                     api_key_env=args.api_key_env, ollama_url=args.ollama_url)
+
+
+def _ingest_folder(store, embedder, folder: Path, args) -> list:
+    stats = []
+    for path in find_files(folder):
+        rel = path.relative_to(folder)
+        try:
+            text = load_file(path)
+        except LoadError as exc:
+            print(f"skip  {exc}", file=sys.stderr)
+            continue
+        doc_id = re.sub(r"[^\w.\-]+", "-", rel.as_posix()).strip("-").lower()
+        stats.append(store.ingest(
+            doc_id=doc_id, title=path.stem, lang=detect_lang(text), text=text,
+            chunks=chunk_text(text, max_chars=args.max_chars), embedder=embedder,
+            source_url=str(rel), force=args.force))
+    if not stats:
+        raise ValueError(f"no readable .txt/.md/.docx/.pdf files in {folder}")
+    return stats
 
 
 def cmd_ingest(args) -> int:
@@ -60,8 +70,12 @@ def cmd_ingest(args) -> int:
         embedder = get_embedder(args.embedder, model=args.embed_model,
                                 base_url=args.ollama_url)
         t0 = time.perf_counter()
-        stats = ingest_corpus(store, embedder, args.corpus, force=args.force,
-                              max_chars=args.max_chars)
+        target = Path(args.path) if args.path else Path(args.corpus)
+        if (target / "manifest.json").exists():
+            stats = ingest_corpus(store, embedder, target, force=args.force,
+                                  max_chars=args.max_chars)
+        else:
+            stats = _ingest_folder(store, embedder, target, args)
         elapsed = time.perf_counter() - t0
         for s in stats:
             state = "skipped (unchanged)" if s.skipped else f"{s.chunks} chunks"
@@ -209,7 +223,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--candidates", type=int, default=30)
     sub = p.add_subparsers(dest="command", required=True)
 
-    ing = sub.add_parser("ingest", help="index the corpus snapshot")
+    ing = sub.add_parser("ingest", help="index a folder of your files (.txt .md .docx .pdf), "
+                                        "or the bundled corpus snapshot")
+    ing.add_argument("path", nargs="?", default="", help="folder to index (default: bundled corpus)")
     ing.add_argument("--corpus", default=str(DEFAULT_CORPUS))
     ing.add_argument("--force", action="store_true", help="re-embed unchanged documents")
     ing.add_argument("--reset", action="store_true", help="delete the local database first")
