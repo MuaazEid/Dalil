@@ -34,10 +34,11 @@ Issues = "https://github.com/MuaazEid/dalil/issues"
 dalil = "dalil.cli:main"
 
 [tool.setuptools.package-data]
-dalil = ["ui.html"]
+dalil = ["ui.html", "examples/corpus/*.txt", "examples/corpus/*.json", "examples/corpus/*.md", "examples/eval/*.jsonl"]
 
 [tool.setuptools.packages.find]
 include = ["dalil*"]
+namespaces = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

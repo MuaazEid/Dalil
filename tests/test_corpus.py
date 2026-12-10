@@ -5,8 +5,9 @@ from dalil.evaluate import load_questions, validate_dataset
 from dalil.text import chunk_text
 
 ROOT = Path(__file__).resolve().parents[1]
-CORPUS = ROOT / "corpus"
-QUESTIONS = ROOT / "eval" / "questions.jsonl"
+EXAMPLES = ROOT / "dalil" / "examples"
+CORPUS = EXAMPLES / "corpus"
+QUESTIONS = EXAMPLES / "eval" / "questions.jsonl"
 
 
 def test_manifest_documents_exist():

@@ -1,7 +1,7 @@
 """Offline evaluation: retrieval quality, answer correctness, grounding, abstention.
 
 Every number this module prints is computed from a gold-labeled file
-(`eval/questions.jsonl`) whose quotes are validated against the corpus
+(`dalil/examples/eval/questions.jsonl`) whose quotes are validated against the corpus
 snapshot. Metrics are split into retrieval (no LLM) and end-to-end (real
 model), so model regressions and retrieval regressions cannot hide each other.
 """

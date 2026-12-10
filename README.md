@@ -137,10 +137,10 @@ Key decisions:
 
 ## Corpus and evaluation design
 
-`corpus/` holds 10 Wikipedia articles fetched by
+`dalil/examples/corpus/` holds 10 Wikipedia articles fetched by
 [`scripts/fetch_corpus.py`](scripts/fetch_corpus.py); each document's URL,
 revision, timestamp and CC BY-SA 4.0 license are recorded in
-[`corpus/manifest.json`](corpus/manifest.json). The article text is not
+[`dalil/examples/corpus/manifest.json`](dalil/examples/corpus/manifest.json). The article text is not
 committed (it is CC BY-SA data, not code); the fetch script materializes it.
 The manifest records the revision each document was materialized at, so the
 committed reports stay pinned to a known snapshot. The TextExtracts API serves
@@ -149,7 +149,7 @@ re-download old text; instead it prints a `DRIFT` line when a recorded revision
 has moved, which is the signal to re-run `dalil validate` before trusting the
 gold labels.
 
-[`eval/questions.jsonl`](eval/questions.jsonl) contains 50 hand-written
+[`dalil/examples/eval/questions.jsonl`](dalil/examples/eval/questions.jsonl) contains 50 hand-written
 questions: 40 answerable across Arabic and English, 10 unanswerable (the
 corpus genuinely lacks the fact). Every answerable question carries one or more
 verbatim evidence quotes. The dataset is validated against the corpus before
@@ -250,7 +250,7 @@ grounding: 1.00 (1/1 sentences)
 | `dalil/web.py`, `dalil/ui.html` | web UI (`dalil serve`) |
 | `dalil/cli.py` | `dalil` command line |
 | `scripts/fetch_corpus.py` | Wikipedia corpus fetch with revision recording |
-| `eval/questions.jsonl` | 50 gold-labeled questions |
+| `dalil/examples/eval/questions.jsonl` | 50 gold-labeled questions |
 | `reports/` | measured evaluation reports |
 | `tests/` | 122 tests (121 offline + 1 live) |
 
@@ -279,7 +279,7 @@ grounding: 1.00 (1/1 sentences)
 
 ## License
 
-Code: MIT. Corpus files: CC BY-SA 4.0, attribution in `corpus/manifest.json`.
+Code: MIT. Corpus files: CC BY-SA 4.0, attribution in `dalil/examples/corpus/manifest.json`.
 
 
 ## Run without a GPU
@@ -329,7 +329,7 @@ docker run --rm -v dalil-data:/data -e GROQ_API_KEY dalil --backend groq ask "Ho
 
 The image uses the built-in hashing embedder, so it needs no GPU and no Ollama. The
 evaluation numbers above come from Ollama runs (`bge-m3` + `qwen2.5:7b`) on a local machine.
-Install from source with `pip install -e ".[pdf]"` (the bundled corpus and gold set are read from the repo folder).
+The wheel includes the demo corpus and gold set. Dalil stores its default SQLite database at `data/dalil.db` relative to the current working directory; use `--db` to pick a different path.
 
 ## Web UI
 
