@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -11,7 +12,7 @@ from .corpus import ingest_corpus
 from .embed import get_embedder
 from .evaluate import (evaluate_answers, evaluate_retrieval, load_questions,
                        report_markdown, validate_dataset)
-from .generate import ChatClient, OllamaChat
+from .generate import PRESETS, ChatClient, OllamaChat, OpenAICompatChat
 from .pipeline import RagEngine, Status
 from .retrieve import HybridRetriever
 from .store import Store
@@ -37,7 +38,21 @@ def _retriever(store: Store, args) -> HybridRetriever:
 
 
 def _chat(args) -> ChatClient:
-    return OllamaChat(model=args.model, base_url=args.ollama_url)
+    backend = args.backend
+    if backend == "ollama":
+        return OllamaChat(model=args.model, base_url=args.ollama_url)
+    base, key_env, default_model = PRESETS.get(backend, ("", "", ""))
+    base = args.api_base or base
+    if not base:
+        raise ValueError("--api-base is required for --backend openai")
+    key = os.environ.get(args.api_key_env or key_env, "") if (args.api_key_env or key_env) else ""
+    if key_env and not key:
+        raise ValueError(f"set the {args.api_key_env or key_env} environment variable "
+                         f"to use --backend {backend}")
+    model = args.model if args.model != "qwen2.5:7b" else default_model
+    if not model:
+        raise ValueError("--model is required for this backend")
+    return OpenAICompatChat(model=model, base_url=base, api_key=key)
 
 
 def cmd_ingest(args) -> int:
@@ -185,6 +200,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--embedder", choices=["ollama", "hashing"], default="ollama")
     p.add_argument("--embed-model", default="bge-m3")
     p.add_argument("--model", default="qwen2.5:7b")
+    p.add_argument("--backend", choices=["ollama", "groq", "openrouter", "local", "openai"],
+                   default="ollama",
+                   help="LLM backend; groq/openrouter need an API key in the environment, "
+                        "local = llama.cpp/vLLM/LM Studio on localhost:8080")
+    p.add_argument("--api-base", default="", help="OpenAI-compatible base URL (…/v1)")
+    p.add_argument("--api-key-env", default="", help="name of the env var holding the API key")
     p.add_argument("--candidates", type=int, default=30)
     sub = p.add_subparsers(dest="command", required=True)
 
