@@ -1,6 +1,6 @@
 # Citerum evaluation report
 
-- dataset: /home/muaaz/Desktop/N-Job/portfolio/citerum/eval/questions.jsonl (50 questions; dev 25, test 25)
+- dataset: <repo> (50 questions; dev 25, test 25)
 - corpus snapshot: 10 documents, 585 chunks
 - embedding model: `ollama:bge-m3`
 
