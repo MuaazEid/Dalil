@@ -80,7 +80,7 @@ function render(d){
   const checks=sents.filter(s=>!s.trivial).map(s=>{
     const ok=s.supported&&s.numbers_ok;
     const why=!s.numbers_ok?'a number does not match its source':!s.supported?'not supported by the cited source':'supported by '+s.citations.map(c=>'S'+c).join(', ');
-    return `<li><span class="${ok?'ok':'no'}">${ok?'✓':'✕'}</span><span class="t" dir="auto">${esc(s.text.slice(0,140))}${s.text.length>140?'…':''}<br><span class="reason">${why} · overlap ${s.overlap.toFixed(2)}</span></span></li>`}).join('');
+    return `<li><span class="${ok?'ok':'no'}">${ok?'✓':'✕'}</span><span class="t" dir="auto">${esc(s.text.replace(/\s*\[[^\]]*\]/g,"").slice(0,140))}${s.text.length>140?'…':''}<br><span class="reason">${why} · overlap ${s.overlap.toFixed(2)}</span></span></li>`}).join('');
   const srcs=d.sources.map((s,i)=>`<div class="src" id="s${i+1}"><div class="h"><button class="chip" data-s="${i+1}">S${i+1}</button>${esc(s.title)}<span>${esc(s.section||'')} · ${esc(s.id)}</span></div><p dir="auto" data-raw="${esc(s.text)}">${esc(s.text)}</p></div>`).join('');
   out.innerHTML=`<div class="card"><span class="badge ${st}">${ICON[st]} ${LABEL[st]}</span>${ans}
    ${d.reason?`<div class="reason">${st==='ungrounded'?'Withheld: ':''}${esc(d.reason)}</div>`:''}
