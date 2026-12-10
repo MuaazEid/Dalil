@@ -20,10 +20,10 @@ from .retrieve import HybridRetriever
 from .store import Store
 from .text import chunk_text
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_DB = ROOT / "data" / "dalil.db"
-DEFAULT_CORPUS = ROOT / "corpus"
-DEFAULT_EVAL = ROOT / "eval" / "questions.jsonl"
+EXAMPLES = Path(__file__).resolve().parent / "examples"
+DEFAULT_DB = Path("data") / "dalil.db"
+DEFAULT_CORPUS = EXAMPLES / "corpus"
+DEFAULT_EVAL = EXAMPLES / "eval" / "questions.jsonl"
 
 
 def _open_store(args) -> Store:

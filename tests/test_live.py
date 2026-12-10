@@ -30,7 +30,7 @@ def test_live_answer_is_verified_or_withheld(tmp_path):
     model = os.environ.get("DALIL_LIVE_MODEL", "qwen2.5:7b")
     url = os.environ.get("DALIL_OLLAMA_URL", "http://localhost:11434")
     with Store(tmp_path / "live.db") as store:
-        ingest_corpus(store, OllamaEmbedder(model="bge-m3", base_url=url), ROOT / "corpus")
+        ingest_corpus(store, OllamaEmbedder(model="bge-m3", base_url=url), ROOT / "dalil" / "examples" / "corpus")
         engine = RagEngine(HybridRetriever(store, OllamaEmbedder(model="bge-m3", base_url=url)),
                            OllamaChat(model=model, base_url=url))
         result = engine.ask("كم عدد محطات مترو الرياض؟", top_k=5)

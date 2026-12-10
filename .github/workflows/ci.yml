@@ -31,4 +31,14 @@ jobs:
           python-version: "3.12"
       - run: pip install build twine
       - run: python -m build
-      - run: twine check dist/*
+      - run: twine check --strict dist/*
+      - name: Smoke test the installed wheel outside the checkout
+        run: |
+          wheel_smoke=$(mktemp -d)
+          python -m venv "$wheel_smoke/venv"
+          "$wheel_smoke/venv/bin/python" -m pip install --no-deps dist/*.whl
+          cd "$wheel_smoke"
+          "$wheel_smoke/venv/bin/dalil" validate
+          "$wheel_smoke/venv/bin/dalil" --embedder hashing ingest
+          test -s data/dalil.db
+          "$wheel_smoke/venv/bin/dalil" --embedder hashing search "Riyadh Metro"
