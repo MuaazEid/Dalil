@@ -1,5 +1,7 @@
 # Dalil — evidence-grounded Arabic/English RAG
 
+[![CI](https://github.com/MuaazEid/dalil/actions/workflows/ci.yml/badge.svg)](https://github.com/MuaazEid/dalil/actions/workflows/ci.yml)
+
 Dalil (دليل, Arabic for "guide" and "evidence") is a local retrieval-augmented generation system for
 Arabic and English documents. It answers only from a pinned corpus, cites the
 exact chunk behind every claim, verifies those claims before showing them, and
